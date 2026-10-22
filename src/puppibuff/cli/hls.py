@@ -104,12 +104,15 @@ def build(workdir: str) -> None:
 @click.argument("model", type = EXISTING_FILE)
 @n_samples_option
 @encoded_option
-def sample(workdir: str, model: str, n_samples: int, encoded: bool) -> None:
+@click.option("-o", "--output", type = click.Path(dir_okay = False),
+              help = "Output file  [default: WORKDIR/hls_samples.npz]")
+def sample(workdir: str, model: str, n_samples: int, encoded: bool,
+           output: str | None) -> None:
     """Sample MODEL through both HLS and XGBoost from shared noise.
 
-    Saved into WORKDIR as decoded channels, one array per sampler per channel,
-    with MODEL's config. Kept encoded if `--encoded`. `puppibuff plot` draws
-    the decoded samples.
+    Saved into WORKDIR or `--output`, as decoded channels, one array per
+    sampler per channel, with MODEL's config. Kept encoded if `--encoded`.
+    `puppibuff plot` draws the decoded samples.
     """
     from ..hls import constants
 
@@ -127,10 +130,11 @@ def sample(workdir: str, model: str, n_samples: int, encoded: bool) -> None:
                          x0 = x0, solver = constants.SAMPLE_SOLVER),
     }
 
-    outdir = Path(workdir)
-    path   = outdir / f"{ outdir.name }_samples.npz"
+    if output is None:                  # Store next to the design
+        outdir = Path(workdir)
+        output = str(outdir / "hls_samples.npz")
 
-    save_samples(str(path), config, { label: raw if encoded else codec.decode(raw)
-                                      for label, raw in samples.items() })
+    path = save_samples(output, config, { label: raw if encoded else codec.decode(raw)
+                                          for label, raw in samples.items() })
 
     click.echo(f"Wrote { path } ({ path.stat().st_size / 1e6 :.1f} MB).")
