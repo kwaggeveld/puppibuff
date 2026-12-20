@@ -8,7 +8,9 @@ from numpy.typing import NDArray
 
 #-----------------------------------------------------------------------------
 
-class FlatPuppiJet(NpyDirDataset):
+class PuppiJet(NpyDirDataset):
+    """The L1 PuppiJet collection: every event's jets, one row per jet."""
+
     s_CHANNELS = [ "pt", "eta", "phi" ]
     s_CHANNEL_KEYS = { channel: "PuppiJet_" + channel for channel in s_CHANNELS }
     s_LOCATION_ENV = "PUPPIJET_LOCATION"

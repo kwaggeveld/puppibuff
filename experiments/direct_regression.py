@@ -1,6 +1,6 @@
 from puppibuff.analyses import plot_histograms, sliced_wasserstein
 from puppibuff.build_trainds import Paths
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 from puppibuff.utils import initial_noise, output_dir
 
 import numpy as np
@@ -14,7 +14,7 @@ plt.style.use("puppibuff.style")
 # and the predictions just collapse to the per-channel mean...
 
 def main():
-    config = FlatPuppiJetConfig()
+    config = PuppiJetConfig()
 
     data, codec, flowbdt, x, _ = config.setup()
 

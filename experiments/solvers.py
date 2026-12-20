@@ -1,6 +1,6 @@
 from puppibuff import Codec, Dataset, FlowBDT
 from puppibuff.analyses import channel_mse, plot_histograms
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 from puppibuff.solvers import (ab2_solve, euler_solve, heun_solve,
                                midpoint_solve, Solver)
 from puppibuff.utils import initial_noise, output_dir
@@ -36,8 +36,8 @@ SOLVERS = {
 }
 
 
-def make_config(n_steps: int) -> FlatPuppiJetConfig:
-    config = FlatPuppiJetConfig(n_steps = n_steps)
+def make_config(n_steps: int) -> PuppiJetConfig:
+    config = PuppiJetConfig(n_steps = n_steps)
     config.tree_config["n_estimators"] = N_ESTIMATORS
     config.tree_config["max_depth"]    = MAX_DEPTH
 

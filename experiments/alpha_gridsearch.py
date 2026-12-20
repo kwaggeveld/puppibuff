@@ -1,5 +1,5 @@
 from puppibuff.analyses import plot_histograms
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 
 from puppibuff.utils import output_dir
 from puppibuff.weighting import pt_power_weights
@@ -14,7 +14,7 @@ ALPHAS = [ 0, 2, 4 ]
 def main():
     outdir = output_dir(__file__)
 
-    config = FlatPuppiJetConfig()
+    config = PuppiJetConfig()
 
     data, codec, flowbdt, x, y = config.setup()
 

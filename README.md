@@ -94,9 +94,9 @@ The CLI trains on each `Config`'s defaults. Configure them in Python:
 ```python
 from puppibuff import save_model
 from puppibuff.analyses import plot_histograms
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 
-config = FlatPuppiJetConfig(n_steps = 15, n_events = 500_000, seed = 0)
+config = PuppiJetConfig(n_steps = 15, n_events = 500_000, seed = 0)
 config.tree_config["max_depth"] = 6
 
 data, codec, flowbdt, x, y = config.setup()   # Load, encode, build training paths

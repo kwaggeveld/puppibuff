@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .config import Config
 from ..datasets import L1Puppi
-from ..codecs import ConditionedJetCodec, ConstituentCodec
+from ..codecs import ConstituentCodec, JetCodec
 
 from dataclasses import dataclass
 
@@ -11,7 +11,7 @@ from dataclasses import dataclass
 @dataclass
 class L1PuppiJetConfig(Config):
     dataset = L1Puppi
-    codec   = ConditionedJetCodec
+    codec   = JetCodec
 
 
 @dataclass

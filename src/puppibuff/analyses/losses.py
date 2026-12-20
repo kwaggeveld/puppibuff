@@ -167,7 +167,7 @@ def classifier_two_sample_test(
     thin out as channels are added.
 
     `quantisation` specifies a grid that `data` and `gen` will be snapped to. Without,
-    the classifier learns to distinguish based on quantisation. On `FlatPuppiJet` 
+    the classifier learns to distinguish based on quantisation. On `PuppiJet`
     it costs 0.43 of AUC: `pt` reads 0.92 raw vs 0.56 snapped.
     """
     channels = _channels(data, channels)

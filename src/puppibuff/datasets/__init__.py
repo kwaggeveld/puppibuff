@@ -1,14 +1,14 @@
 from .dataset import Dataset
 from .npydirdataset import NpyDirDataset
-from .flatpuppijet import FlatPuppiJet
+from .puppijet import PuppiJet
 from .l1puppi import L1Puppi
-from .toy import ToyJet, ToyConstituent
+from .toy import ToyJet, ToyPuppi
 
 __all__ = [
     "Dataset",
     "NpyDirDataset",
-    "FlatPuppiJet",
+    "PuppiJet",
     "L1Puppi",
     "ToyJet",
-    "ToyConstituent",
+    "ToyPuppi",
 ]

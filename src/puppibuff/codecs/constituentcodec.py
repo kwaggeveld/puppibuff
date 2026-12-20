@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .jetcodec import JetCodec
+from .jetcodec import UnconditionalJetCodec
 from .. import utils
 from ..datasets import Dataset
 
@@ -10,16 +10,17 @@ from numpy.typing import NDArray
 
 #-----------------------------------------------------------------------------
 
-class ConstituentCodec(JetCodec):
-    """JetCodec's per-channel normalisation for padded (N, M) constituents
-    relative to their jet, conditioned on the jet-level kinematics. 
-    Decodes back to absolute kinematics.
+class ConstituentCodec(UnconditionalJetCodec):
+    """UnconditionalJetCodec's per-channel normalisation for padded (N, M)
+    constituents relative to their jet, conditioned on the jet-level
+    kinematics. Decodes back to absolute kinematics.
     """
+    s_KINEMATICS = [ "pt", "eta", "phi" ]
                                         # Multiplicity first: it masks the slots
     s_CONDITIONS = [ "multiplicity", "jet_pt", "jet_eta", "jet_phi" ]
 
-    s_REQUIRED = JetCodec.s_REQUIRED + [ "real" ] + s_CONDITIONS
-    s_DECODED  = JetCodec.s_DECODED  + [ "real" ] + s_CONDITIONS
+    s_REQUIRED = s_KINEMATICS + [ "real" ] + s_CONDITIONS
+    s_DECODED  = s_KINEMATICS + [ "real" ] + s_CONDITIONS
 
     max_multiplicity: int               # Slots per jet, M
 
@@ -34,7 +35,7 @@ class ConstituentCodec(JetCodec):
             relative["rel_phi"][real]
         )
                                         # phi -> (sin, cos) adds one
-        self.n_features       = len(JetCodec.s_REQUIRED) + self.s1phi
+        self.n_features       = len(self.s_KINEMATICS) + self.s1phi
         self.max_multiplicity = data["real"].shape[1]
 
 

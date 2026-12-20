@@ -1,4 +1,4 @@
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 from puppibuff.hls import FlowHLS
 from puppibuff.utils import output_dir
 
@@ -25,7 +25,7 @@ def timed_compile(flowbdt, codec, project: Path, n_threads: int) -> float:
 def main():
     outdir = output_dir(__file__)
 
-    config = FlatPuppiJetConfig(n_steps = 4,
+    config = PuppiJetConfig(n_steps = 4,
                                 n_events = 100_000)
     config.tree_config["n_estimators"] = 20
     config.tree_config["max_depth"] = 2

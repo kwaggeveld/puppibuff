@@ -1,5 +1,5 @@
 from puppibuff.analyses import plot_histograms, plot_contours
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 from puppibuff import FlowBDT, build_trainds
 
 import numpy as np
@@ -25,7 +25,7 @@ def noise(rng: np.random.Generator, n_events: int) -> NDArray:
     return x0
 
 def main():
-    config = FlatPuppiJetConfig()
+    config = PuppiJetConfig()
     config.n_events = 500_000
 
     data = config.dataset()

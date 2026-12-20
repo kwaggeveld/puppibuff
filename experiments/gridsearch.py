@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from puppibuff import Config, Dataset, FlowBDT
 from puppibuff.analyses import channel_wasserstein, sliced_wasserstein, plot_histograms
-from puppibuff.configs import FlatPuppiJetConfig
+from puppibuff.configs import PuppiJetConfig
 from puppibuff.utils import output_dir
 
 from itertools import product
@@ -20,7 +20,7 @@ from numpy.typing import NDArray
 # the Cartesian product of the axes below is trained, sampled and scored against
 # the data, one figure per combination. Runs sequentially.
 
-BASE_CONFIG = FlatPuppiJetConfig    # Dataset + codec every grid point shares
+BASE_CONFIG = PuppiJetConfig            # Dataset + codec every grid point shares
 
 MAX_DEPTH    = [ 3, 4, 6 ]              # XGBoost tree depth
 N_ESTIMATORS = [ 20, 50, 100 ]          # Trees per BDT
@@ -58,7 +58,7 @@ def unpad(target: Dataset, sample: dict[str, NDArray]) -> tuple[
     constituents, with per-jet multiplicity alongside as its own channel — one
     value per jet against one per constituent, so it is scored marginally but
     left out of the joint cloud, whose channels must stay elementwise aligned.
-    Flat data is already in that form and passes straight through.
+    Unpadded data is already in that form and passes straight through.
     """
     if "real" not in sample:
         joint = target.channels()

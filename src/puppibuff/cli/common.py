@@ -30,7 +30,7 @@ ERASE_LINE = "\r\x1b[K"                 # Back to column 0, then clear the rest
 
 OUTPUT_DIR = "output"                   # Under the cwd
 
-CONFIG_DEFAULT = "FlatPuppiJetConfig"
+CONFIG_DEFAULT = "PuppiJetConfig"
 N_SAMPLES_DEFAULT = 1_000_000
                                         # Every argument naming a file to read
 EXISTING_FILE = click.Path(exists = True, dir_okay = False)

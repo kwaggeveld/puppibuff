@@ -10,8 +10,8 @@ from numpy.typing import NDArray
 
 #-----------------------------------------------------------------------------
 
-class JetCodec(Codec):
-    """Per-channel codec for flat (pt, eta, phi) jets.
+class UnconditionalJetCodec(Codec):
+    """Per-channel codec for (pt, eta, phi) jets without conditions.
 
     pt  -> log1p -> normalise (over all jets)
     eta -> normalise          (over all jets)
@@ -211,9 +211,9 @@ class JetCodec(Codec):
         )
 
 
-class ConditionedJetCodec(JetCodec):
-    """JetCodec for a constituent-level dataset's jet-level kinematics,
-    conditioned on the multiplicity.
+class JetCodec(UnconditionalJetCodec):
+    """UnconditionalJetCodec for a constituent-level dataset's jet-level
+    kinematics, conditioned on the multiplicity.
     """
 
     s_KINEMATICS = [ "jet_pt", "jet_eta", "jet_phi" ]

@@ -32,8 +32,9 @@ class ToyJet(Dataset):
         }
 
 
-class ToyConstituent(Dataset):
-    """Fake toy constituent-level samples, with their jet-level kinematics."""
+class ToyPuppi(Dataset):
+    """Fake L1Puppi-like constituent-level samples, with their jet-level
+    kinematics."""
 
     s_CHANNELS = [ "pt", "eta", "phi", "real", "multiplicity", "jet_pt", "jet_eta", "jet_phi" ]
 
