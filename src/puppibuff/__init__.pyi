@@ -9,3 +9,4 @@ from .codecs import Codec as Codec
 from .configs import Config as Config
 from .datasets import Dataset as Dataset
 from .flowbdt import FlowBDT as FlowBDT
+from .generator import Generator as Generator

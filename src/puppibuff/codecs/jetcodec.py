@@ -221,3 +221,11 @@ class JetCodec(UnconditionalJetCodec):
 
     s_REQUIRED = s_KINEMATICS + s_CONDITIONS
     s_DECODED  = s_KINEMATICS + s_CONDITIONS
+
+    multiplicity_prior: list[float]     # P(m) in the training cut, by m
+
+    def fit(self, data: Dataset) -> None:
+        super().fit(data)
+
+        counts = np.bincount(data["multiplicity"].astype(int))
+        self.multiplicity_prior = (counts / counts.sum()).tolist()

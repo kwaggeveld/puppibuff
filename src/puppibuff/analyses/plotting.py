@@ -14,7 +14,7 @@ from matplotlib.ticker import MaxNLocator
 from matplotlib.transforms import Bbox
 from scipy.stats import gaussian_kde
 
-from typing import Callable
+from typing import Callable, Mapping
 from numpy.typing import NDArray
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
@@ -68,7 +68,7 @@ SPAN           = (.1, 99.9)             # Percentiles a contour grid spans
 
 #--- Data ---
 
-def _series(target: Source, samples: dict[str, Source] | None,
+def _series(target: Source, samples: Mapping[str, Source] | None,
             channels: list[str] | None) -> tuple[list[str], list[dict[str, NDArray]]]:
     """Return legend labels and flattened channels of the target and samples."""
     samples = samples or {}
@@ -171,7 +171,7 @@ def _kde_panel(ax: Axes, rax: Axes | None, name: str, values: list[NDArray],
         ax.set_ylim(peak * 1e-8, peak * 2)
 
 
-def _marginals(target: Source, samples: dict[str, Source] | None,
+def _marginals(target: Source, samples: Mapping[str, Source] | None,
                channels: list[str] | None, width: float, panel: Callable) -> Figure:
     """One panel per flattened channel, with a ratio row beneath when there are
     samples. Four panels are displayed in a 2 x 2 grid.
@@ -250,7 +250,7 @@ def _mass_levels(density: NDArray) -> NDArray:
 
 def plot_histograms(
     target: Source,                     # Truth channels (+ `real` for jets)
-    samples: dict[str, Source] | None = None,   # Legend label to channels
+    samples: Mapping[str, Source] | None = None,   # Legend label to channels
     *,
     channels: list[str] | None = None,
     bins: int = 75,
@@ -265,7 +265,7 @@ def plot_histograms(
 
 def plot_distributions(
     target: Source,                     # Truth channels (+ `real` for jets)
-    samples: dict[str, Source] | None = None,   # Legend label to channels
+    samples: Mapping[str, Source] | None = None,   # Legend label to channels
     *,
     channels: list[str] | None = None,
     points: int = 200,                  # KDE evaluation-grid resolution
@@ -277,7 +277,7 @@ def plot_distributions(
 
 def plot_contours(
     target: Source,                     # Truth channels (+ `real` for jets)
-    samples: dict[str, Source] | None = None,   # Legend label to channels
+    samples: Mapping[str, Source] | None = None,   # Legend label to channels
     *,
     channels: list[str] | None = None,
     points: int = 100,                  # KDE evaluation-grid resolution per axis

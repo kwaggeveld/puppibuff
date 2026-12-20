@@ -23,6 +23,8 @@ CONFIG_FILE  = "config"
 CODEC_FILE   = "codec"
 FLOWBDT_FILE = "flowbdt"
 
+Model: TypeAlias = "tuple[Config, Codec, FlowBDT]"  # A trained run, as archived
+
                                         # Label -> decoded channels, or to
 Samples: TypeAlias = "dict[str, dict[str, NDArray] | NDArray]"  # one encoded array
 
@@ -53,7 +55,7 @@ def save_model(path: str, config: Config, codec: Codec, flowbdt: FlowBDT) -> Non
             archive.write(staged / name, name)
 
 
-def load_model(path: str) -> tuple[Config, Codec, FlowBDT]:
+def load_model(path: str) -> Model:
     """Read back an archive written by `save_model`."""
     from .codecs import Codec
     from .configs import Config
