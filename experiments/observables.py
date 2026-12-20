@@ -14,7 +14,8 @@ def main():
     config, codec, flowbdt = load_model("models/cond_const_relative_default")
 
     data = config.dataset()
-    samples = codec.decode(flowbdt.sample(int(1e6), conditions = codec.conditions(data[:int(1e6)])))
+    conditions = codec.conditions(data[:int(1e6)])
+    samples = codec.decode(flowbdt.sample(int(1e6), conditions = conditions), conditions)
 
     samples_trunc = { channel: data[:TRUNC] for channel, data in samples.items() }
 

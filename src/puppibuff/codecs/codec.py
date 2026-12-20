@@ -51,11 +51,23 @@ class Codec(ABC):
 
         return np.column_stack([ data[channel] for channel in self.s_CONDITIONS ]).astype(np.float32)
 
+    def _named_conditions(self, conditions: NDArray | None, n_events: int) -> dict[str, NDArray]:
+        """`conditions` as one `(n_events,)` array per `s_CONDITIONS`."""
+        if conditions is None:
+            conditions = no_conditions(n_events)
+
+        if conditions.shape[1] != len(self.s_CONDITIONS):
+            raise ValueError(f"{ type(self).__name__ } expects { len(self.s_CONDITIONS) } "
+                             f"conditions per event, got { conditions.shape[1] }.")
+
+        return dict(zip(self.s_CONDITIONS, conditions.T))
+
     @abstractmethod
-    def decode(self, out: NDArray) -> dict[str, NDArray]:
-        """Reverse the transformations done by `encode`, return as one physical 
-        array per `s_DECODED`. `out` is `(n_events, n_columns)` as `encode` 
-        returns, with trailing condition columns if conditioned.
+    def decode(self, out: NDArray, conditions: NDArray | None = None) -> dict[str, NDArray]:
+        """Reverse the transformations done by `encode`, return as one physical
+        array per `s_DECODED`. `out` is `(n_events, n_columns)` as `encode`
+        returns. A conditional codec also needs the `conditions` `out` was
+        sampled on.
         """
         ...
 

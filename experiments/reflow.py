@@ -36,8 +36,8 @@ def main():
                                         # Same noise and conditions for both
     noise      = initial_noise((N_SAMPLES, flowbdt.n_channels))
     conditions = codec.conditions(data[:N_SAMPLES])
-    teacher    = codec.decode(flowbdt.sample(x0 = noise, conditions = conditions))
-    samples    = codec.decode(reflowed.sample(x0 = noise, conditions = conditions))
+    teacher    = codec.decode(flowbdt.sample(x0 = noise, conditions = conditions), conditions)
+    samples    = codec.decode(reflowed.sample(x0 = noise, conditions = conditions), conditions)
 
     target = flatten(data)
     print(f"SW1 flow   = { sliced_wasserstein(target, flatten(teacher), CHANNELS) :.4g}   "

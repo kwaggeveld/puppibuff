@@ -136,7 +136,7 @@ class FlowBDT:
     ) -> NDArray:
         """Starting from noise, provided or sampled here, integrate the learnt
         vector field to generate a new sample. A conditional FlowBDT needs
-        `conditions`, which are appended as trailing columns.
+        `conditions`.
         """
         shape = None if n_samples is None else (n_samples, self.n_channels)
         x0    = initial_noise(shape, x0, rng or self.rng)
@@ -145,9 +145,8 @@ class FlowBDT:
             conditions = no_conditions(len(x0))
 
         conditioned_predict = partial(self.predict, conditions = conditions)
-        raw = solver(conditioned_predict, x0, self.n_steps)
 
-        return np.column_stack([ raw, conditions.astype(raw.dtype) ])
+        return solver(conditioned_predict, x0, self.n_steps)
 
     def reflow(
         self,
@@ -162,13 +161,11 @@ class FlowBDT:
         (2-rectified flow, arXiv:2209.03003).
         """
         x0 = initial_noise((n_pairs, self.n_channels), rng = self.rng)
-                                        # with trailing conditions columns
-        x1 = self.sample(x0 = x0, conditions = conditions) 
+        x1 = self.sample(x0 = x0, conditions = conditions)
 
         reflowed = FlowBDT(self.tree_config, self.rng, self.max_multiplicity)
 
-        rectified_paths = build_trainds(x1[:, :self.n_channels], n_steps, x0,
-                                        conditions = x1[:, self.n_channels:])
+        rectified_paths = build_trainds(x1, n_steps, x0, conditions = conditions)
         reflowed.fit(*rectified_paths)
 
         return reflowed

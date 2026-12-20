@@ -47,11 +47,11 @@ class UnconditionalJetCodec(Codec):
         return np.column_stack(encoded_channels)
 
 
-    def decode(self, out: NDArray) -> dict[str, NDArray]:
-        kinematics = self._decode_channels(*out[:, :self.n_features].T)
-        conditions = out[:, self.n_features:].T
+    def decode(self, out: NDArray, conditions: NDArray | None = None) -> dict[str, NDArray]:
+        kinematics = self._decode_channels(*out.T)
 
-        return dict(zip(self.s_KINEMATICS, kinematics)) | dict(zip(self.s_CONDITIONS, conditions))
+        return dict(zip(self.s_KINEMATICS, kinematics)) \
+               | self._named_conditions(conditions, len(out))
 
 
     @property

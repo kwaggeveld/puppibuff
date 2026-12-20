@@ -49,17 +49,15 @@ class ConstituentCodec(UnconditionalJetCodec):
         return jets.reshape(len(jets), -1).astype(np.float32)
 
 
-    def decode(self, out: NDArray) -> dict[str, NDArray]:
-                                        # (N, n_features * M + n_conditions),
-                                        # conditions last -> (N, n_features, M)
-        n_encoded  = self.n_features * self.max_multiplicity
-        jets       = out[:, :n_encoded].reshape(len(out), self.n_features, self.max_multiplicity)
-        conditions = dict(zip(self.s_CONDITIONS, out[:, n_encoded:].T))
-        real       = utils.real_slots(conditions["multiplicity"], self.max_multiplicity)
+    def decode(self, out: NDArray, conditions: NDArray | None = None) -> dict[str, NDArray]:
+                                        # (N, n_features * M) -> (N, n_features, M)
+        encoded = out.reshape(len(out), self.n_features, self.max_multiplicity)
+        jet     = self._named_conditions(conditions, len(out))
+        real    = utils.real_slots(jet["multiplicity"], self.max_multiplicity)
 
-        rel_pt, rel_eta, rel_phi = self._decode_channels(*np.moveaxis(jets, 1, 0))
+        rel_pt, rel_eta, rel_phi = self._decode_channels(*np.moveaxis(encoded, 1, 0))
                                         # (N, 1), to broadcast over the slots
-        jet_pt, jet_eta, jet_phi = ( conditions[key][:, None] for key in ( "jet_pt", "jet_eta", "jet_phi" ) )
+        jet_pt, jet_eta, jet_phi = ( jet[key][:, None] for key in ( "jet_pt", "jet_eta", "jet_phi" ) )
 
         absolute = {                    # Back out of the jet's frame
             "pt":  rel_pt * jet_pt,
@@ -73,4 +71,4 @@ class ConstituentCodec(UnconditionalJetCodec):
 
         return utils.apply_mask(absolute, real) \
                | { "real": real.astype(np.float32) } \
-               | conditions
+               | jet

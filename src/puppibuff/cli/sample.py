@@ -16,8 +16,11 @@ if TYPE_CHECKING:
 
 #-----------------------------------------------------------------------------
 
-def sample_model(model: str, n_samples: int,
-                 seed: int | None) -> tuple[Config, Codec, NDArray]:
+def sample_model(
+    model: str,
+    n_samples: int,
+    seed: int | None,
+) -> tuple[Config, Codec, NDArray, NDArray | None]:
     """Load `model` and integrate its field from noise. A conditional model
     samples on the conditions of its dataset's first `n_samples` jets.
     """
@@ -33,7 +36,7 @@ def sample_model(model: str, n_samples: int,
     raw = timed(f"Sampling { n_samples }", flowbdt.sample, n_samples,
                 rng = rng, conditions = conditions)
 
-    return config, codec, raw
+    return config, codec, raw, conditions
 
 
 @click.command()
@@ -43,20 +46,25 @@ def sample_model(model: str, n_samples: int,
 @encoded_option
 @click.option("-o", "--output", type = click.Path(dir_okay = False),
               help = f"Output file  [default: ./{ OUTPUT_DIR }/samples/<model>.npz]")
-def sample(model: str, n_samples: int, seed: int | None, encoded: bool,
-           output: str | None) -> None:
+def sample(
+    model: str, 
+    n_samples: int, 
+    seed: int | None, 
+    encoded: bool,       
+    output: str | None
+) -> None:
     """Sample from MODEL into an `.npz` file that can be drawn with
     `puppibuff plot`.
 
     The output file holds one array per decoded channel and MODEL's config.
-    `--encoded` keeps the codec's encoded input instead.
+    `--encoded` keeps the model's encoded output instead.
     """
-    config, codec, raw = sample_model(model, n_samples, seed)
+    config, codec, raw, conditions = sample_model(model, n_samples, seed)
 
     if output is None:
         output = str(default_out("samples", model, ".npz"))
 
-    path = save_samples(output, config,
-                        { "Output": raw if encoded else codec.decode(raw) })
+    samples = raw if encoded else codec.decode(raw, conditions)
+    path    = save_samples(output, config, { "Output": samples })
 
     click.echo(f"Wrote { path } ({ path.stat().st_size / 1e6 :.1f} MB).")
