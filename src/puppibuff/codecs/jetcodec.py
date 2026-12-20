@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .codec import Codec
 from ..datasets import Dataset
-from ..utils import fill_template
+from ..utils import fill_template, wrap
 
 import numpy as np
 
@@ -207,8 +207,8 @@ class JetCodec(Codec):
         return (                        # Clip to observed range, 
             np.clip(pt,  self.pt_min,  self.pt_max),
             np.clip(eta, self.eta_min, self.eta_max),
-            (phi + np.pi) % (2 * np.pi) - np.pi,
-        )                               # wrap phi to [-pi, pi)
+            wrap(phi),                  # to [-pi, pi)
+        )
 
 
 class ConditionedJetCodec(JetCodec):

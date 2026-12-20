@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from ..datasets import Dataset
 from ..utils import Source, flatten
 
 from functools import partial
@@ -45,6 +44,9 @@ LABELS = {                              # Channel key to label
     "jet_pt":           r"$p_\mathrm{T}^\mathrm{jet}$ / GeV",
     "jet_eta":          r"$\eta^\mathrm{jet}$",
     "jet_phi":          r"$\phi^\mathrm{jet}$ / rad",
+    "rel_pt":           r"$p_\mathrm{T} / p_\mathrm{T}^\mathrm{jet}$",
+    "rel_eta":          r"$\eta - \eta^\mathrm{jet}$",
+    "rel_phi":          r"$(\phi - \phi^\mathrm{jet}$) / rad",
     "pairwise_delta_r": r"$\Delta R$ between constituents",
     "axis_delta_r":     r"$\Delta R$ to jet axis",
 }
@@ -53,7 +55,8 @@ LOG_LABELS = {                          # KDEs in log1p space
     "pt":     r"$\log(1 + p_\mathrm{T} / \mathrm{GeV})$",
     "jet_pt": r"$\log(1 + p_\mathrm{T}^\mathrm{jet} / \mathrm{GeV})$",
 }
-LOG_Y = { "pt", "jet_pt", "multiplicity", "axis_delta_r" }  # Marginals spanning orders of magnitude
+LOG_Y = { "pt", "jet_pt", "multiplicity", "axis_delta_r",   # Marginals spanning orders of magnitude
+          "rel_pt", "rel_eta", "rel_phi" }
 
 PANEL_ASPECT   = 0.95                   # Axes height (main + ratio) / width
 XPAD           = 0.1                    # Fraction of the span left blank at each end
@@ -175,7 +178,6 @@ def _marginals(target: Source, samples: dict[str, Source] | None,
     """
     labels, series = _series(target, samples, channels)
     names   = list(series[0])
-    log_y   = LOG_Y | (target.s_LOG_Y if isinstance(target, Dataset) else set())
     heights = [ 3, 1 ] if len(series) > 1 else [ 3 ]
     n_cols  = 2 if len(names) == 4 else len(names)
     n_rows  = len(names) // n_cols
@@ -196,7 +198,7 @@ def _marginals(target: Source, samples: dict[str, Source] | None,
             rax.sharex(ax)
             ax.tick_params(axis = "x", which = "both", labelbottom = False)
 
-        if name in log_y:               # Before drawing so panels can read it
+        if name in LOG_Y:               # Before drawing so panels can read it
             ax.set_yscale("log")
 
         panel(ax, rax, name, [ columns[name] for columns in series ], labels)

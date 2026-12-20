@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from .dataset import Dataset
-from ..utils import real_slots
+from ..utils import apply_mask, real_slots, wrap
 
 import numpy as np
 
@@ -57,17 +57,13 @@ class ToyConstituent(Dataset):
         log_pt = np.maximum(rng.normal(1.5, .6, shape), .1)
         pt  = np.sort(np.expm1(log_pt), axis = 1)[:, ::-1]   # Descending
         eta = axis_eta + rng.normal(0, .1, shape)
-        phi = (axis_phi + rng.normal(0, .1, shape) + np.pi) % (2 * np.pi) - np.pi
+        phi = wrap(axis_phi + rng.normal(0, .1, shape))
 
-        constituents = {
-            channel: np.where(real, values, 0).astype(np.float32)
-            for channel, values in
-            { "pt": pt, "eta": eta, "phi": phi, "real": real }.items()
+        constituents = apply_mask({ "pt": pt, "eta": eta, "phi": phi, "real": real }, real)
+        jets = {
+            "multiplicity": multiplicities,
+            "jet_pt":       constituents["pt"].sum(axis = 1),
+            "jet_eta":      axis_eta[:, 0],
+            "jet_phi":      axis_phi[:, 0],
         }
-
-        return constituents | {         # Per jet: multiplicity, summed pt, and the axis drawn around
-            "multiplicity": multiplicities.astype(np.float32),
-            "jet_pt":  constituents["pt"].sum(axis = 1),
-            "jet_eta": axis_eta[:, 0].astype(np.float32),
-            "jet_phi": axis_phi[:, 0].astype(np.float32),
-        }
+        return { channel: values.astype(np.float32) for channel, values in (constituents | jets).items() }

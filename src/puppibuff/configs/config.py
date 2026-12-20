@@ -59,12 +59,13 @@ class Config(ABC):
         """
         data = data if data is not None else self.dataset()
 
+        train_data = data[:self.n_events]
+
         codec = self.codec(self.s1phi)
-        codec.fit(data)
+        codec.fit(train_data)
         
         train_rng, sample_rng = self.rngs()
 
-        train_data = data[:self.n_events]
         x, y = build_trainds(codec.encode(train_data), self.n_steps, x0, train_rng,
                              conditions = codec.conditions(train_data))
 

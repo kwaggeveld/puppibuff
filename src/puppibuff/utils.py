@@ -139,6 +139,31 @@ def real_slots(multiplicities: NDArray, max_multiplicity: int) -> NDArray:
     return np.arange(max_multiplicity) < multiplicities[:, None]
 
 
+def apply_mask(channels: Mapping[str, NDArray], real: NDArray) -> dict[str, NDArray]:
+    """`channels` with every slot outside the boolean `(N, M)` `real` set to 0."""
+    return { channel: np.where(real, values, 0) for channel, values in channels.items() }
+
+
+def wrap(x: NDArray, /, mod: float = 2 * np.pi) -> NDArray:
+    """Wrap `x` to [-mod / 2, mod / 2): an angle to [-pi, pi) by default."""
+    return (x + mod / 2) % mod - mod / 2
+
+
+def relative(source: Source) -> dict[str, NDArray]:
+    """Compute constituents' pt, eta and phi relative to the surrounding jet."""
+                                        # (N, 1) for broadcasting
+    jet_pt, jet_eta, jet_phi = ( source[key][:, None] for key in ( "jet_pt", "jet_eta", "jet_phi" ) )
+
+    channels = {
+        "rel_pt":  source["pt"] / jet_pt,
+        "rel_eta": source["eta"] - jet_eta,
+        "rel_phi": wrap(source["phi"] - jet_phi),
+    }
+
+    real = source["real"]
+    return apply_mask(channels, bool_mask(real)) | { "real": real }
+
+
 def flatten(source: Source, channels: list[str] | None = None) -> dict[str, NDArray]:
     """Construct one 1-D array per channel. Drop padding for jets with a `real` 
     channel and add a leading per-jet `multiplicity`

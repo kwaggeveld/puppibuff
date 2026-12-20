@@ -11,11 +11,12 @@ from numpy.typing import NDArray
 #-----------------------------------------------------------------------------
 
 class ConstituentCodec(JetCodec):
-    """JetCodec's per-channel normalisation for padded (N, M) constituent-level
-    samples.
+    """JetCodec's per-channel normalisation for padded (N, M) constituents
+    relative to their jet, conditioned on the jet-level kinematics. 
+    Decodes back to absolute kinematics.
     """
-
-    s_CONDITIONS = [ "multiplicity" ]   # Multiplicity first: it masks the slots
+                                        # Multiplicity first: it masks the slots
+    s_CONDITIONS = [ "multiplicity", "jet_pt", "jet_eta", "jet_phi" ]
 
     s_REQUIRED = JetCodec.s_REQUIRED + [ "real" ] + s_CONDITIONS
     s_DECODED  = JetCodec.s_DECODED  + [ "real" ] + s_CONDITIONS
@@ -24,18 +25,23 @@ class ConstituentCodec(JetCodec):
 
     def fit(self, data: Dataset) -> None:
         self._check_channels(data)
+        relative = utils.relative(data)
                                         # Exclude padded slots from statistics
         real = utils.bool_mask(data["real"])
-        self._fit_stats(data["pt"][real], data["eta"][real], data["phi"][real])
-
+        self._fit_stats(
+            relative["rel_pt" ][real], 
+            relative["rel_eta"][real], 
+            relative["rel_phi"][real]
+        )
                                         # phi -> (sin, cos) adds one
         self.n_features       = len(JetCodec.s_REQUIRED) + self.s1phi
         self.max_multiplicity = data["real"].shape[1]
 
 
     def encode(self, data: Dataset) -> NDArray:
+        relative = utils.relative(data)
         encoded_channels = self._encode_channels(
-            data["pt"], data["eta"], data["phi"]
+            relative["rel_pt"], relative["rel_eta"], relative["rel_phi"]
         )                               # (N, n_features, M)
         jets = np.stack(encoded_channels, axis = 1)
                                         # (N, n_features * M), channel-major
@@ -47,20 +53,19 @@ class ConstituentCodec(JetCodec):
                                         # conditions last -> (N, n_features, M)
         n_encoded  = self.n_features * self.max_multiplicity
         jets       = out[:, :n_encoded].reshape(len(out), self.n_features, self.max_multiplicity)
-        conditions = out[:, n_encoded:]
-        real       = utils.real_slots(conditions[:, 0], self.max_multiplicity)
+        conditions = dict(zip(self.s_CONDITIONS, out[:, n_encoded:].T))
+        real       = utils.real_slots(conditions["multiplicity"], self.max_multiplicity)
 
-        channels = zip(self.s_KINEMATICS, self._decode_channels(*np.moveaxis(jets, 1, 0)))
+        rel_pt, rel_eta, rel_phi = self._decode_channels(*np.moveaxis(jets, 1, 0))
+                                        # (N, 1), to broadcast over the slots
+        jet_pt, jet_eta, jet_phi = ( conditions[key][:, None] for key in ( "jet_pt", "jet_eta", "jet_phi" ) )
 
-        return { channel: np.where(real, values, 0) for channel, values in channels } \
+        absolute = {                    # Back out of the jet's frame
+            "pt":  rel_pt * jet_pt,
+            "eta": rel_eta + jet_eta,
+            "phi": utils.wrap(rel_phi + jet_phi),
+        }
+
+        return utils.apply_mask(absolute, real) \
                | { "real": real.astype(np.float32) } \
-               | dict(zip(self.s_CONDITIONS, conditions.T))
-
-
-class ConditionedConstituentCodec(ConstituentCodec):
-    """ConstituentCodec whose conditions include the jet-level kinematics."""
-
-    s_CONDITIONS = ConstituentCodec.s_CONDITIONS + [ "jet_pt", "jet_eta", "jet_phi" ]
-
-    s_REQUIRED = JetCodec.s_REQUIRED + [ "real" ] + s_CONDITIONS
-    s_DECODED  = JetCodec.s_DECODED  + [ "real" ] + s_CONDITIONS
+               | conditions
