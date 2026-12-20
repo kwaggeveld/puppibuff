@@ -169,14 +169,21 @@ class FlowBDT:
 
         return np.column_stack([ raw, conditions.astype(raw.dtype) ])
 
-    def reflow(self, n_steps: int, n_pairs: int) -> FlowBDT:
+    def reflow(
+        self,
+        n_steps: int,
+        n_pairs: int,
+        *,
+        conditions: NDArray | None = None,
+    ) -> FlowBDT:
         """Reflow this FlowBDT: train a FlowBDT with `n_steps` on `n_pairs` of 
-        noise and generated samples from it.
+        noise and generated samples from it, given `conditions` (drawn if `None`).
         
         (2-rectified flow, arXiv:2209.03003).
         """
         x0 = initial_noise((n_pairs, self.n_channels), rng = self.rng)
-        x1 = self.sample(x0 = x0)       # with trailing the conditions columns
+                                        # with trailing conditions columns
+        x1 = self.sample(x0 = x0, conditions = conditions) 
 
         reflowed = FlowBDT(self.tree_config, self.rng, self.max_multiplicity)
 
