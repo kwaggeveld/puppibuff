@@ -18,18 +18,16 @@ if TYPE_CHECKING:
 
 def sample_model(model: str, n_samples: int,
                  seed: int | None) -> tuple[Config, Codec, NDArray]:
-    """Load `model` and integrate its field from noise. A constituent-level
-    model samples conditioned on its dataset's first `n_samples` jets.
+    """Load `model` and integrate its field from noise. A conditional model
+    samples on the conditions of its dataset's first `n_samples` jets.
     """
-    from ..codecs import ConstituentCodec
-
     config, codec, flowbdt = load_archive(model)
 
                                         # Overrides the config's seed
     rng = None if seed is None else np.random.default_rng(seed)
 
     conditions = None
-    if isinstance(codec, ConstituentCodec):
+    if codec.s_CONDITIONS:
         conditions = codec.conditions(config.dataset()[:n_samples])
 
     raw = timed(f"Sampling { n_samples }", flowbdt.sample, n_samples,

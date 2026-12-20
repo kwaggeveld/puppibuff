@@ -25,8 +25,6 @@ class FlowBDT:
         self.tree_config = dict(tree_config or {})
         self.rng = rng
         self.max_multiplicity = max_multiplicity
-                                        # Only if conditioned on multiplicity alone
-        self.multiplicity_prior: NDArray | None = None
 
 
     def _fit_one(self, x: NDArray, y: NDArray, sample_weights: NDArray | None = None) -> XGBModel | None:
@@ -61,20 +59,6 @@ class FlowBDT:
         return np.tile(slots, self.n_channels // self.max_multiplicity)
 
 
-    def _draw_conditions(self, n_samples: int, rng: np.random.Generator | None) -> NDArray:
-        """Multiplicities from the training cut's histogram as `(n_samples, 1)`
-        conditions if conditioned on the multiplicity alone, or none conditions 
-        if conditioned on jet-level kinematics too, as these have to be 
-        supplied externally.
-        """
-        if self.multiplicity_prior is None:
-            return no_conditions(n_samples)
-
-        rng = rng or self.rng or np.random.default_rng()
-        prior = self.multiplicity_prior
-        return rng.choice(len(prior), (n_samples, 1), p = prior)
-
-
     def fit(
         self,
         x: Paths,
@@ -85,10 +69,6 @@ class FlowBDT:
         self.n_steps      = x.n_steps
         self.n_channels   = y.shape[1]
         self.n_conditions = x.conditions.shape[1]
-
-        if self.n_conditions == 1:      # Only multiplicity
-            counts = np.bincount(x.conditions[:, 0].astype(int))
-            self.multiplicity_prior = counts / counts.sum()
 
         real = self._real_columns(x.conditions)
                                         # Padding is paired with its own noise
@@ -155,14 +135,14 @@ class FlowBDT:
         conditions: NDArray | None = None,
     ) -> NDArray:
         """Starting from noise, provided or sampled here, integrate the learnt
-        vector field to generate a new sample. The `conditions`, drawn here
-        unless given, are appended as trailing columns.
+        vector field to generate a new sample. A conditional FlowBDT needs
+        `conditions`, which are appended as trailing columns.
         """
         shape = None if n_samples is None else (n_samples, self.n_channels)
         x0    = initial_noise(shape, x0, rng or self.rng)
 
         if conditions is None:
-            conditions = self._draw_conditions(len(x0), rng)
+            conditions = no_conditions(len(x0))
 
         conditioned_predict = partial(self.predict, conditions = conditions)
         raw = solver(conditioned_predict, x0, self.n_steps)
@@ -177,7 +157,7 @@ class FlowBDT:
         conditions: NDArray | None = None,
     ) -> FlowBDT:
         """Reflow this FlowBDT: train a FlowBDT with `n_steps` on `n_pairs` of 
-        noise and generated samples from it, given `conditions` (drawn if `None`).
+        noise and generated samples from it, given `conditions` if conditional.
         
         (2-rectified flow, arXiv:2209.03003).
         """
