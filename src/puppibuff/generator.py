@@ -20,6 +20,32 @@ class Generator:
     """Two-stage generator of constituent-level jets: a multiplicity drawn from
     the jet model's training cut, jet kinematics from `jet_model` given it, and
     constituents from `constituent_model` given both.
+
+    ```
+    ┌─────────────────────────┐
+    │   Multiplicity prior    │
+    └────────────┬────────────┘
+                 │ (draw multiplicity)
+                 ├──────────────────────────────┐
+                 ▼                              │
+    ┌─────────────────────────┐                 │
+    │        Jet model        │                 │ (m)
+    └────────────┬────────────┘                 │
+                 │ (jet pT, η, ϕ)               │
+                 └───────────────┬──────────────┘
+                                 ├───────────────────┐
+                                 ▼                   │
+                 ┌───────────────────────────────┐   │
+                 │       Constituent model       │   │ (m, jet pT, η, ϕ)
+                 └───────────────┬───────────────┘   │
+                                 │ (rel. pT, Δη, Δϕ) │
+                                 ▼                   │
+                 ┌───────────────────────────────┐   │
+                 │     relative ──► absolute     │◄──┘
+                 └───────────────┬───────────────┘
+                                 ▼
+            Jet (pT, η, φ) with constituents (pT, η, ϕ, real)
+    ```
     """
 
     def __init__(self, jet_model: Model, constituent_model: Model) -> None:
