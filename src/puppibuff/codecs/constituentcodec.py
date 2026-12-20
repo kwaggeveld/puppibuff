@@ -65,6 +65,10 @@ class ConstituentCodec(JetCodec):
             "eta": rel_eta + jet_eta,
             "phi": utils.wrap(rel_phi + jet_phi),
         }
+                                        # pt-descending as in the data, padding last
+        order    = np.argsort(np.where(real, -absolute["pt"], np.inf), axis = 1)
+        absolute = { channel: np.take_along_axis(values, order, axis = 1)
+                     for channel, values in absolute.items() }
 
         return utils.apply_mask(absolute, real) \
                | { "real": real.astype(np.float32) } \
