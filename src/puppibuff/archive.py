@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from enum import StrEnum
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -29,13 +30,24 @@ Model: TypeAlias = "tuple[Config, Codec, FlowBDT]"  # A trained run, as archived
 Samples: TypeAlias = "dict[str, dict[str, NDArray] | NDArray]"  # one encoded array
 
 
-def is_archive(path: str) -> bool:
-    """Distinguish between a model archive and file with samples."""
-    if not is_zipfile(path):
-        return False
+class ArchiveKind(StrEnum):
+    """What a puppibuff archive holds as written in its zip comment."""
 
-    with ZipFile(path) as archive:      # `.npz` is a zip too
-        return FLOWBDT_FILE in archive.namelist()
+    MODEL     = "model"
+    GENERATOR = "generator"
+    SAMPLES   = "samples"               # `.npz` is a zip too
+
+    @classmethod
+    def of(cls, path: str) -> ArchiveKind | None:
+        """Return what `path` holds, or None if it isn't a tagged archive."""
+        if not is_zipfile(path):
+            return None
+
+        with ZipFile(path) as archive:
+            try:                        # Also catches undecodable comments
+                return cls(archive.comment.decode())
+            except ValueError:
+                return None
 
 
 def save_model(path: str, config: Config, codec: Codec, flowbdt: FlowBDT) -> None:
@@ -45,6 +57,7 @@ def save_model(path: str, config: Config, codec: Codec, flowbdt: FlowBDT) -> Non
     config = replace(config, n_steps = flowbdt.n_steps) 
 
     with TemporaryDirectory() as tmp, ZipFile(path, "w", ZIP_DEFLATED) as archive:
+        archive.comment = ArchiveKind.MODEL.encode()
         staged = Path(tmp)              # Write to a tempdir first
 
         config.save(str(staged / CONFIG_FILE))
@@ -61,7 +74,7 @@ def load_model(path: str) -> Model:
     from .configs import Config
     from .flowbdt import FlowBDT
 
-    if not is_archive(path):
+    if ArchiveKind.of(path) is not ArchiveKind.MODEL:
         raise ValueError(f"{ path } is not a model archive.")
 
     with TemporaryDirectory() as tmp, ZipFile(path) as archive:
@@ -97,6 +110,9 @@ def save_samples(path: str, config: Config, samples: Samples) -> Path:
     written.parent.mkdir(parents = True, exist_ok = True)
 
     np.savez(written, **members)                                                # type: ignore[arg-type]
+                                        # Store that the file contains samples
+    with ZipFile(written, "a") as archive:
+        archive.comment = ArchiveKind.SAMPLES.encode()
 
     return written
 
@@ -113,6 +129,9 @@ def _config(arrays: NpzFile, path: str) -> Config:
 
 def load_samples(path: str) -> tuple[Config, Samples]:
     """Read back the config and labelled samples from `save_samples`."""
+    if ArchiveKind.of(path) is not ArchiveKind.SAMPLES:
+        raise ValueError(f"{ path } is not a sample file.")
+
     decoded: dict[str, dict[str, NDArray]] = {}
     encoded: dict[str, NDArray] = {}
 
@@ -135,15 +154,15 @@ def load_config(path: str) -> Config:
     """The config of a model archive, a sample file or a loose config JSON."""
     from .configs import Config
 
-    if is_archive(path):
-        with ZipFile(path) as archive:
-            return Config.from_dict(json.loads(archive.read(CONFIG_FILE)))
-
-    if is_zipfile(path):
-        with np.load(path) as samples_file:
-            return _config(samples_file, path)
+    match ArchiveKind.of(path):
+        case ArchiveKind.MODEL:
+            with ZipFile(path) as archive:
+                return Config.from_dict(json.loads(archive.read(CONFIG_FILE)))
+        case ArchiveKind.SAMPLES:
+            with np.load(path) as samples_file:
+                return _config(samples_file, path)
 
     try:
         return Config.load(path)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):
         raise ValueError(f"{ path } is not a model archive, sample file, or config JSON.") from None

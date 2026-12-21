@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..archive import is_archive, load_model
+from ..archive import ArchiveKind, load_model
 
 import sys
 import time
@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from ..codecs import Codec
     from ..configs import Config
     from ..flowbdt import FlowBDT
+    from ..generator import Generator
 
 #-----------------------------------------------------------------------------
 
@@ -101,12 +102,25 @@ def default_out(kind: str, source: str, suffix: str) -> Path:
 
 def load_archive(path: str) -> tuple[Config, Codec, FlowBDT]:
     """Load the model archive at `path`."""
-    if not is_archive(path):
+    if ArchiveKind.of(path) is not ArchiveKind.MODEL:
         raise click.BadParameter(
             f"{ path } is not a model archive. Write one with `puppibuff train`."
         )
 
     return timed("Loading model", load_model, path)
+
+
+def load_generator(path: str) -> Generator:
+    """Load the generator archive at `path`."""
+    from ..generator import Generator
+
+    if ArchiveKind.of(path) is not ArchiveKind.GENERATOR:
+        raise click.BadParameter(
+            f"{ path } is not a generator archive. Write one with "
+            f"`puppibuff bundle`."
+        )
+
+    return timed("Loading generator", Generator.load, path)
 
 
 def config_names() -> list[str]:

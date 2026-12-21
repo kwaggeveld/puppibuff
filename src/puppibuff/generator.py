@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .archive import load_model, save_model, Model
+from .archive import ArchiveKind, load_model, save_model, Model
 from .codecs import ConstituentCodec, JetCodec
 
 from pathlib import Path
@@ -99,6 +99,7 @@ class Generator:
         Path(path).parent.mkdir(parents = True, exist_ok = True)
 
         with TemporaryDirectory() as tmp, ZipFile(path, "w") as archive:
+            archive.comment = ArchiveKind.GENERATOR.encode()
             staged = Path(tmp)          # Write to a tempdir first
 
             save_model(str(staged / JET_FILE), *self.jet_model)
@@ -110,6 +111,9 @@ class Generator:
     @classmethod
     def load(cls, path: str) -> Generator:
         """Read back an archive written by `save`."""
+        if ArchiveKind.of(path) is not ArchiveKind.GENERATOR:
+            raise ValueError(f"{ path } is not a generator archive.")
+
         with TemporaryDirectory() as tmp, ZipFile(path) as archive:
             archive.extractall(tmp)
             staged = Path(tmp)

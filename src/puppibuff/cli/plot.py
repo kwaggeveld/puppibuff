@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from ..archive import is_archive, load_samples
+from ..archive import ArchiveKind, load_samples
 from .common import (apply_style, default_out, EXISTING_FILE, given,
                      n_samples_option, OUTPUT_DIR, seed_option, timed)
-from .sample import sample_model
+from .sample import sample_generator, sample_model
 
 import click
 from pathlib import Path
-from zipfile import is_zipfile
 
 from typing import TYPE_CHECKING
 
@@ -35,41 +34,49 @@ def plot(kind: str, source: str, n_samples: int, seed: int | None,
     against its target dataset, as binned `histograms`, KDE `distributions` or
     2D KDE `contours`.
 
-    SOURCE is either a model archive, which is sampled first with `-n` and
-    `-s`, or an `.npz` of premade samples.
+    SOURCE is either a model or generator archive, which is sampled first with
+    `-n` and `-s`, or an `.npz` of premade samples.
     """
     from .. import analyses
 
     apply_style()
 
-    if not is_zipfile(source):
-        raise click.BadParameter(
-            f"{ source } is neither a model archive nor an `.npz` of samples."
-        )
-
     series: dict[str, Source]
 
-    if is_archive(source):
-        config, codec, raw, conditions = sample_model(source, n_samples, seed)
-        series = { "Output": codec.decode(raw, conditions) }
-    else:
-        if given("n_samples", "seed"):
+    match ArchiveKind.of(source):
+        case ArchiveKind.MODEL:
+            config, codec, raw, conditions = sample_model(source, n_samples, seed)
+            series = { "Output": codec.decode(raw, conditions) }
+
+        case ArchiveKind.GENERATOR:
+            config, generated = sample_generator(source, n_samples, seed)
+            series = { "Output": generated }
+
+        case ArchiveKind.SAMPLES:
+            if given("n_samples", "seed"):
+                raise click.BadParameter(
+                    f"Pass `-n` and `-s` only with a model archive. "
+                    f"`{ source }` already holds samples."
+                )
+
+            try:
+                config, samples = load_samples(source)
+            except ValueError as error:
+                raise click.BadParameter(str(error))
+
+            if not all(isinstance(sample, dict) for sample in samples.values()):
+                raise click.BadParameter(
+                    "These samples are encoded. Sample again without "
+                    "`--encoded` to plot."
+                )
+
+            series = { label: sample for label, sample in samples.items()
+                       if isinstance(sample, dict) }
+
+        case None:
             raise click.BadParameter(
-                f"Pass `-n` and `-s` only with a model archive. "
-                f"`{ source }` already holds samples."
+                f"{ source } is neither an archive nor an `.npz` of samples."
             )
-
-        try:
-            config, samples = load_samples(source)
-        except ValueError as error:
-            raise click.BadParameter(str(error))
-
-        if not all(isinstance(sample, dict) for sample in samples.values()):
-            raise click.BadParameter(
-                "These samples are encoded. Sample again without `--encoded` to plot."
-            )
-
-        series = { label: sample for label, sample in samples.items() if isinstance(sample, dict) }
 
     data = config.dataset()             # Uses tqdm
 
