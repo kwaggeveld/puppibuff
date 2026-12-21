@@ -49,24 +49,22 @@ class Generator:
     """
 
     def __init__(self, jet_model: Model, constituent_model: Model) -> None:
-        jet_config, jet_codec, _ = jet_model
-        constituent_config, constituent_codec, _ = constituent_model
-
-        if not isinstance(jet_codec, JetCodec):
+        if not isinstance(jet_model.codec, JetCodec):
             raise TypeError(f"Expected a JetCodec for the jet model, got "
-                            f"{ type(jet_codec).__name__ }.")
+                            f"{ type(jet_model.codec).__name__ }.")
 
-        if not isinstance(constituent_codec, ConstituentCodec):
+        if not isinstance(constituent_model.codec, ConstituentCodec):
             raise TypeError(f"Expected a ConstituentCodec for the constituent "
-                            f"model, got { type(constituent_codec).__name__ }.")
+                            f"model, got "
+                            f"{ type(constituent_model.codec).__name__ }.")
 
-        if jet_config.dataset is not constituent_config.dataset:
+        if jet_model.config.dataset is not constituent_model.config.dataset:
             raise ValueError("The jet and constituent models were trained on "
                              "different datasets.")
 
         self.jet_model = jet_model
         self.constituent_model = constituent_model
-        self.multiplicity_prior = jet_codec.multiplicity_prior
+        self.multiplicity_prior = jet_model.codec.multiplicity_prior
 
     def sample(
         self,

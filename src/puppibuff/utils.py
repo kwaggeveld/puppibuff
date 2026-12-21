@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 
 from numpy.typing import NDArray
-from typing import TYPE_CHECKING, Mapping, TypeAlias
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, TypeAlias
 
 if TYPE_CHECKING:
     from .datasets import Dataset

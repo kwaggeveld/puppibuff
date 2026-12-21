@@ -121,11 +121,6 @@ def train(outfile: str, config_spec: str, config_file: str | None,
     except ValueError as error:
         raise click.BadParameter(str(error))
 
-                                        # `[1:]` to drop the dataset
-    codec, flowbdt, x, y = config.setup()[1:]
-
-    flowbdt.fit(x, y)
-
-    save_model(outfile, config, codec, flowbdt)
+    save_model(outfile, *config.train())
 
     click.echo(f"Wrote config, codec and FlowBDT to { outfile }.")

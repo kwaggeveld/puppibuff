@@ -14,7 +14,7 @@ from matplotlib.ticker import MaxNLocator
 from matplotlib.transforms import Bbox
 from scipy.stats import gaussian_kde
 
-from typing import Callable, Mapping
+from collections.abc import Callable, Mapping
 from numpy.typing import NDArray
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure

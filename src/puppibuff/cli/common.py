@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..archive import ArchiveKind, load_model
+from ..archive import ArchiveKind, load_model, Model
 
 import sys
 import time
@@ -11,9 +11,7 @@ import click
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..codecs import Codec
     from ..configs import Config
-    from ..flowbdt import FlowBDT
     from ..generator import Generator
 
 #-----------------------------------------------------------------------------
@@ -100,7 +98,7 @@ def default_out(kind: str, source: str, suffix: str) -> Path:
     return Path(OUTPUT_DIR) / kind / f"{ Path(source).stem }{ suffix }"
 
 
-def load_archive(path: str) -> tuple[Config, Codec, FlowBDT]:
+def load_archive(path: str) -> Model:
     """Load the model archive at `path`."""
     if ArchiveKind.of(path) is not ArchiveKind.MODEL:
         raise click.BadParameter(

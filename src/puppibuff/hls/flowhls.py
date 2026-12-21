@@ -18,7 +18,7 @@ import numpy as np
 from tqdm import tqdm
 
 from numpy.typing import NDArray
-from typing import Iterator
+from collections.abc import Iterator
 
 #-----------------------------------------------------------------------------
 

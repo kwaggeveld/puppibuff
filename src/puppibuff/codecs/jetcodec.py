@@ -168,8 +168,6 @@ class UnconditionalJetCodec(Codec):
         self.pt_max  = float(np.nanmax(pt))     # to clip samples to
         self.eta_min = float(np.nanmin(eta))
         self.eta_max = float(np.nanmax(eta))
-        self.phi_min = float(np.nanmin(phi))
-        self.phi_max = float(np.nanmax(phi))
 
 
     def _encode_channels(

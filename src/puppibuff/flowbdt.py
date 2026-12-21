@@ -16,6 +16,11 @@ from numpy.typing import NDArray
 #-----------------------------------------------------------------------------
 
 class FlowBDT:
+    n_steps:      int
+    n_channels:   int
+    n_conditions: int
+    bdt_grid:     NDArray               # (n_steps, n_channels) of BDTs or None
+
     def __init__(
         self,
         tree_config: dict | None = None,

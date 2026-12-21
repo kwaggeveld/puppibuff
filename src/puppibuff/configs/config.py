@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..archive import Model
 from ..datasets import Dataset
 from ..codecs import Codec, ConstituentCodec
 from ..build_trainds import build_trainds, Paths
@@ -73,6 +74,14 @@ class Config(ABC):
         flowbdt = FlowBDT(self.tree_config, sample_rng, max_multiplicity)
 
         return data, codec, flowbdt, x, y
+
+    def train(self, data: Dataset | None = None) -> Model:
+        """`setup`, then fit the FlowBDT, return archive"""
+        _, codec, flowbdt, x, y = self.setup(data)
+
+        flowbdt.fit(x, y)
+
+        return Model(self, codec, flowbdt)
 
     def rngs(self) -> tuple[np.random.Generator, np.random.Generator]:
         """Split train- and sample rngs from saved seed"""

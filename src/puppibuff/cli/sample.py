@@ -51,7 +51,7 @@ def sample_generator(path: str, n_samples: int,
 
     samples = timed(f"Sampling { n_samples }", generator.sample, n_samples, rng)
 
-    return generator.constituent_model[0], samples
+    return generator.constituent_model.config, samples
 
 
 @click.command()

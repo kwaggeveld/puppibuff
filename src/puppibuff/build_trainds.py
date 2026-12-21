@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from .utils import initial_noise, no_conditions
@@ -8,22 +10,19 @@ from numpy.typing import NDArray
 
 #-----------------------------------------------------------------------------
 
+@dataclass
 class Paths:
     """Array-like of shape (n_steps, N, n_channels) for lazy
     computation of each step xt on the path between x0 and x1"""
 
-    def __init__(
-        self, 
-        x0: NDArray, 
-        x1: NDArray, 
-        ts: NDArray,
-        conditions: NDArray,
-    ) -> None:
-        self.x0 = x0                    # (n_events, n_channels)
-        self.x1 = x1                    # (n_events, n_channels)
-        self.ts = ts                    # (n_steps)
-        self.n_steps = len(ts)
-        self.conditions = conditions    # (n_events, n_conditions), fixed along the path
+    x0: NDArray                         # (n_events, n_channels)
+    x1: NDArray                         # (n_events, n_channels)
+    ts: NDArray                         # (n_steps,)
+    conditions: NDArray                 # (n_events, n_conditions), fixed in t
+
+    @property
+    def n_steps(self) -> int:
+        return len(self.ts)
 
     def __getitem__(self, step: int) -> NDArray:
         t = self.ts[step]

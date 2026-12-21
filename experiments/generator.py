@@ -20,20 +20,11 @@ N_SAMPLES = 500_000
 
 JET_CHANNELS = [ "jet_pt", "jet_eta", "jet_phi" ]
 
-def train(Config, data):
-    config = Config()
-    _, codec, flowbdt, x, y = config.setup(data)
-
-    flowbdt.fit(x, y)
-
-    return config, codec, flowbdt
-
-
 def main():
     data = JET_CONFIG.dataset()         # Loaded once for both stages
 
-    jet_model         = train(JET_CONFIG, data)
-    constituent_model = train(CONSTITUENT_CONFIG, data)
+    jet_model         = JET_CONFIG().train(data)
+    constituent_model = CONSTITUENT_CONFIG().train(data)
 
     out = output_dir(__file__)
     generator = Generator(jet_model, constituent_model)

@@ -10,7 +10,7 @@ from zipfile import is_zipfile, ZipFile, ZIP_DEFLATED
 import numpy as np
 
 from numpy.typing import NDArray
-from typing import TYPE_CHECKING, TypeAlias
+from typing import NamedTuple, TYPE_CHECKING, TypeAlias
 
 if TYPE_CHECKING:                       # Runtime imports for CLI
     from numpy.lib.npyio import NpzFile
@@ -24,7 +24,12 @@ CONFIG_FILE  = "config"
 CODEC_FILE   = "codec"
 FLOWBDT_FILE = "flowbdt"
 
-Model: TypeAlias = "tuple[Config, Codec, FlowBDT]"  # A trained run, as archived
+class Model(NamedTuple):
+    """A trained setup."""
+
+    config:  Config
+    codec:   Codec
+    flowbdt: FlowBDT
 
                                         # Label -> decoded channels, or to
 Samples: TypeAlias = "dict[str, dict[str, NDArray] | NDArray]"  # one encoded array
@@ -87,7 +92,7 @@ def load_model(path: str) -> Model:
 
     _, flowbdt.rng = config.rngs()
 
-    return config, codec, flowbdt
+    return Model(config, codec, flowbdt)
 
 
 def save_samples(path: str, config: Config, samples: Samples) -> Path:
