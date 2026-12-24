@@ -17,6 +17,7 @@ class Codec(ABC):
     space `FlowBDT` is trained in and samples from.
     """
 
+    s_KINEMATICS: list[str]             # The channels generated
     s_DECODED: list[str]                # The channels `decode` returns
     s_CONDITIONS: list[str] = []        # The channels conditioned on, not encoded
 
