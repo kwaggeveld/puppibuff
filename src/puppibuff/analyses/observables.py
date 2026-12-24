@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..utils import Source, bool_mask
+from ..utils import Source, bool_mask, wrap
 
 import numpy as np
 import vector
@@ -22,14 +22,17 @@ def pairwise_delta_r(source: Source) -> NDArray:
     """Compute Delta R between every pair of genuine constituents in the same
     jet, in rapidity (see `axis_delta_r`).
     """
-    constituents = _four_momenta(source)
     real = bool_mask(source["real"])
                                         # Every pair of slots once
     first, second = np.triu_indices(real.shape[1], k = 1)
+                                        # Genuine pairs only, as (jet, pair)
+    jets, pairs = np.nonzero(real[:, first] & real[:, second])
+    first, second = first[pairs], second[pairs]
 
-    delta_r = constituents[:, first].deltaRapidityPhi(constituents[:, second])
+    eta, phi = source["eta"], source["phi"]
 
-    return delta_r[real[:, first] & real[:, second]]
+    return np.hypot(eta[jets, first] - eta[jets, second],
+                    wrap(phi[jets, first] - phi[jets, second]))
 
 
 def axis_delta_r(source: Source) -> NDArray:
