@@ -57,6 +57,7 @@ LOG_LABELS = {                          # KDEs in log1p space
 }
 LOG_Y = { "pt", "jet_pt", "multiplicity", "axis_delta_r",   # Marginals spanning orders of magnitude
           "rel_pt", "rel_eta", "rel_phi" }
+LONG_TAIL = { "pt", "jet_pt" }          # Marginals ending at percentile `TAIL_MASS`
 
 PANEL_ASPECT   = 0.95                   # Axes height (main + ratio) / width
 XPAD           = 0.1                    # Fraction of the span left blank at each end
@@ -65,6 +66,7 @@ RATIO_MAX      = 3.0                    # ylim on the ratio axis
 KDE_MAX_POINTS = 50_000                 # A KDE eval is O(n_data * len(grid))
 QUANTILES      = (.25, .5, .75, .95)    # Fractions of the mass contours enclose
 SPAN           = (.1, 99.9)             # Percentiles a contour grid spans
+TAIL_MASS      = 99.9999                # Percentile a marginal spans
 
 #--- Data ---
 
@@ -131,6 +133,14 @@ def _ratio_panel(rax: Axes, grid: NDArray, curves: list[NDArray], step: bool,
 
 #--- Marginals ---
 
+def _span(name: str, values: list[NDArray]) -> tuple[float, float]:
+    """Range of the pooled `values`, without the last few of a long tail."""
+    pooled = np.concatenate(values)
+    high   = np.percentile(pooled, TAIL_MASS) if name in LONG_TAIL else pooled.max()
+
+    return pooled.min(), high
+
+
 def _hist_panel(ax: Axes, rax: Axes | None, name: str, values: list[NDArray],
                 labels: list[str], bins: int = 75) -> None:
     """Draw density histograms on shared edges with unit-wide bins for 
@@ -138,7 +148,7 @@ def _hist_panel(ax: Axes, rax: Axes | None, name: str, values: list[NDArray],
     if name == "multiplicity":
         edges = np.arange(max(series.max() for series in values) + 2) - .5
     else:
-        edges = np.histogram_bin_edges(np.concatenate(values), bins = bins)
+        edges = np.histogram_bin_edges(values[0], bins, range = _span(name, values))
 
     counts = [ np.asarray(ax.hist(series, edges, density = True, label = label,     # type: ignore[arg-type]
                                   histtype = "stepfilled" if index == 0 else "step",
@@ -155,8 +165,7 @@ def _kde_panel(ax: Axes, rax: Axes | None, name: str, values: list[NDArray],
     if name == "multiplicity":
         return _hist_panel(ax, rax, name, values, labels)
 
-    grid      = np.linspace(min(series.min() for series in values),
-                            max(series.max() for series in values), points)
+    grid      = np.linspace(*_span(name, values), points)
     densities = [ _kde(series)(grid) for series in values ]
 
     ax.fill_between(grid, densities[0], label = labels[0], **TARGET)
