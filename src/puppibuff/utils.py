@@ -145,6 +145,18 @@ def apply_mask(channels: Mapping[str, NDArray], real: NDArray) -> dict[str, NDAr
     return { channel: np.where(real, values, 0) for channel, values in channels.items() }
 
 
+def floor_to_linspace(x: NDArray, n_bins: int) -> NDArray:
+    """Round each column of `x` down to `n_bins` evenly spaced steps over
+    `x`'s range. Constant columns stay as they are.
+    """
+                                        # Over events
+    low, high = x.min(axis = 0), x.max(axis = 0)
+                                        # Constant channel (low == high) width 1
+    width = np.where(high > low, (high - low) / n_bins, 1)
+
+    return low + width * np.floor((x - low) / width)
+
+
 def wrap(x: NDArray, /, mod: float = 2 * np.pi) -> NDArray:
     """Wrap `x` to [-mod / 2, mod / 2): an angle to [-pi, pi) by default."""
     return (x + mod / 2) % mod - mod / 2

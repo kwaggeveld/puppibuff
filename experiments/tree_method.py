@@ -18,14 +18,18 @@ plt.style.use("puppibuff.style")
 #   uv run tree_method.py <method> [n_events | all] [seed]
 #   uv run tree_method.py summary
 # with <method> is a key of METHODS. Results go to output/tree_method/.
-
-METHODS: dict[str, dict[str, str | int]] = {
-    "exact":   { "tree_method": "exact" },
-    "hist256": { "tree_method": "hist", "max_bin": 256 },
-    "hist1k":  { "tree_method": "hist", "max_bin": 1024 },
-    "hist4k":  { "tree_method": "hist", "max_bin": 4096 },
-    "hist16k": { "tree_method": "hist", "max_bin": 16384 },
-    "hist64k": { "tree_method": "hist", "max_bin": 65536 },
+#
+# `linspace*` use `FlowBDT`'s evenly spaced bins (`Config.linspace_bins`),
+# `hist*` use plain quantile (frequency) bins.
+METHODS: dict[str, dict] = {
+    "exact":       { "tree_config": { "tree_method": "exact" } },
+    "hist256":     { "tree_config": { "max_bin": 256 },   "linspace_bins": False },
+    "hist1k":      { "tree_config": { "max_bin": 1024 },  "linspace_bins": False },
+    "hist4k":      { "tree_config": { "max_bin": 4096 },  "linspace_bins": False },
+    "hist16k":     { "tree_config": { "max_bin": 16384 }, "linspace_bins": False },
+    "hist64k":     { "tree_config": { "max_bin": 65536 }, "linspace_bins": False },
+    "linspace256": { "tree_config": { "max_bin": 256 },   "linspace_bins": True },
+    "linspace1k":  { "tree_config": { "max_bin": 1024 },  "linspace_bins": True },
 }
 
 N_SAMPLES = 29_000_000                  # Same as training dataset
@@ -34,9 +38,8 @@ PT_CUTS   = [ 60, 100, 150, 200 ]       # GeV, tail population above these
 #-----------------------------------------------------------------------------
 
 def run(method: str, n_events: int | None, seed: int) -> None:
-                                        # Merged onto DEFAULT_TREE_CONFIG
     config = PuppiJetConfig(n_events = n_events, seed = seed,
-                            tree_config = METHODS[method])
+                            **METHODS[method])
 
     data, codec, flowbdt, x, y = config.setup()
 
@@ -96,7 +99,7 @@ def summary() -> None:
         groups.setdefault(key, []).append(result)
 
     cuts = list(results[0]["tail"])     # JSON turned the int cuts into str keys
-    head = (f"{ 'method' :>8} { 'events' :>8} { 'seeds' :>5} { 'fit/s' :>8} "
+    head = (f"{ 'method' :>11} { 'events' :>8} { 'seeds' :>5} { 'fit/s' :>8} "
             f"{ 'GB' :>5} " + " ".join(f"{ '>' + cut :>13}" for cut in cuts))
     lines = [ head ]
 
@@ -111,7 +114,7 @@ def summary() -> None:
             for c in cuts)
 
         lines.append(
-            f"{ method :>8} { str(n_events or 'all') :>8} { len(runs) :>5} "
+            f"{ method :>11} { str(n_events or 'all') :>8} { len(runs) :>5} "
                                         # Mean over seeds for fit time
             f"{ np.mean([ r['fit_s'] for r in runs ]) :>8.0f} "
                                         # Worst over seeds for max RSS

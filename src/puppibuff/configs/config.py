@@ -20,15 +20,10 @@ from typing import ClassVar
 DEFAULT_TREE_CONFIG = {
     "n_estimators": 50,
     "max_depth": 6,
-    "objective": "reg:squarederror",
     "learning_rate": .1,
-    "n_jobs": 16,
-    "subsample": 1.,
-    "reg_alpha": .2,
-    "reg_lambda": .1,
-    "random_state": 666,
+    "reg_lambda": 0,
     "tree_method": "hist",
-    "device": "cpu",
+    "max_bin": 1024,                    # Linspace bins, see `FlowBDT._binned`
 }
 
 @dataclass
@@ -45,6 +40,9 @@ class Config(ABC):
                                         # normalising it into one channel
 
     tree_config: dict = field(default_factory = dict)  # Merged onto DEFAULT_TREE_CONFIG
+
+    linspace_bins: bool = True          # `hist` bins evenly spaced rather than
+                                        # at quantiles, see `FlowBDT._binned`
 
     def __post_init__(self) -> None:
         self.tree_config = DEFAULT_TREE_CONFIG | self.tree_config
@@ -71,7 +69,8 @@ class Config(ABC):
                              conditions = codec.conditions(train_data))
 
         max_multiplicity = codec.max_multiplicity if isinstance(codec, ConstituentCodec) else None
-        flowbdt = FlowBDT(self.tree_config, sample_rng, max_multiplicity)
+        flowbdt = FlowBDT(self.tree_config, sample_rng, max_multiplicity,
+                          self.linspace_bins)
 
         return data, codec, flowbdt, x, y
 

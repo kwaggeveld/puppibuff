@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from .build_trainds import build_trainds, Paths
 from .solvers import ab2_solve, Solver
-from .utils import initial_noise, no_conditions, real_slots, t_to_step
+from .utils import (floor_to_linspace, initial_noise, no_conditions,
+                    real_slots, t_to_step)
 
 from functools import partial
 
@@ -26,10 +27,12 @@ class FlowBDT:
         tree_config: dict | None = None,
         rng: np.random.Generator | None = None, # Draws `sample`'s noise
         max_multiplicity: int | None = None,    # Slots per jet, if required for conditioning
+        linspace_bins: bool = True,             # See `_binned`
     ) -> None:
         self.tree_config = dict(tree_config or {})
         self.rng = rng
         self.max_multiplicity = max_multiplicity
+        self.linspace_bins = linspace_bins
 
 
     def _fit_one(self, x: NDArray, y: NDArray, sample_weights: NDArray | None = None) -> XGBModel | None:
@@ -53,6 +56,19 @@ class FlowBDT:
     def _inputs(self, xt: NDArray, conditions: NDArray) -> NDArray:
         """`xt` with the `conditions` appended."""
         return np.column_stack([ xt, conditions ]).astype(np.float32)
+
+
+    def _binned(self, xt: NDArray) -> NDArray:
+        """For `hist`, floor the training inputs to `max_bin` evenly spaced
+        values per column. XGBoost then gives each value its own bin and
+        splits on them, rather than on quantiles. This way, sparser regions
+        still get their own bins (e.g. high pT). Every split lands on one of
+        these values, so `predict` can still take raw inputs.
+        """
+        if not self.linspace_bins or self.tree_config.get("tree_method") != "hist":
+            return xt
+
+        return floor_to_linspace(xt, self.tree_config.get("max_bin", 256) - 1)
 
 
     def _real_columns(self, conditions: NDArray) -> NDArray:
@@ -97,7 +113,7 @@ class FlowBDT:
         with tqdm(total = self.n_steps * self.n_channels,
                   desc  = "Training BDT grid") as progress_bar:
             for step in range(self.n_steps):
-                xt = self._inputs(x[step], x.conditions)
+                xt = self._binned(self._inputs(x[step], x.conditions))
 
                 for channel in range(self.n_channels):
                                         # Only give samples where this slot is real
@@ -168,7 +184,8 @@ class FlowBDT:
         x0 = initial_noise((n_pairs, self.n_channels), rng = self.rng)
         x1 = self.sample(x0 = x0, conditions = conditions)
 
-        reflowed = FlowBDT(self.tree_config, self.rng, self.max_multiplicity)
+        reflowed = FlowBDT(self.tree_config, self.rng, self.max_multiplicity,
+                           self.linspace_bins)
 
         rectified_paths = build_trainds(x1, n_steps, x0, conditions = conditions)
         reflowed.fit(*rectified_paths)
