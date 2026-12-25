@@ -4,7 +4,6 @@ from ..archive import Model
 from ..datasets import Dataset
 from ..codecs import Codec, ConstituentCodec
 from ..build_trainds import build_trainds, Paths
-from ..flowbdt import FlowBDT
 from ..utils import class_path, import_class
 
 from abc import ABC
@@ -13,7 +12,10 @@ import json
 import numpy as np
 
 from numpy.typing import NDArray
-from typing import ClassVar
+from typing import ClassVar, TYPE_CHECKING
+
+if TYPE_CHECKING:                       # Runtime import for CLI
+    from ..flowbdt import FlowBDT
 
 #-----------------------------------------------------------------------------
 
@@ -56,6 +58,8 @@ class Config(ABC):
         training set, and construct the (untrained) FlowBDT. Pass an already-loaded
         `data` to reuse it instead of reloading from disk.
         """
+        from ..flowbdt import FlowBDT
+
         data = data if data is not None else self.dataset()
 
         train_data = data[:self.n_events]
