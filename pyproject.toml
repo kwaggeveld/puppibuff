@@ -44,6 +44,7 @@ Repository = "https://github.com/kwaggeveld/puppibuff"
 dev = [
     "ipykernel>=7.4.0",
     "mypy>=2.3.1",
+    "pytest>=9.2.0",
 ]
 
 [tool.setuptools.packages.find]

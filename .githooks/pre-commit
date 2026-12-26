@@ -1,0 +1,6 @@
+#!/bin/sh
+# Turn on with
+#   `git config core.hooksPath .githooks`,
+# skip with 
+#   `git commit --no-verify`.
+exec uv run pytest -q tests

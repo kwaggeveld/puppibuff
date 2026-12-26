@@ -18,4 +18,6 @@ __pycache__/
 *.json
 *.sh
 
+models/
+**/output/
 !src/puppibuff/**/firmware/**
