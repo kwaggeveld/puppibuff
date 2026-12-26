@@ -31,12 +31,12 @@ class Generator:
     ┌─────────────────────────┐                 │
     │        Jet model        │                 │ (m)
     └────────────┬────────────┘                 │
-                 │ (jet pT, η, ϕ)               │
+                 │ (encoded jet pT, η, ϕ)       │
                  └───────────────┬──────────────┘
                                  ├───────────────────┐
                                  ▼                   │
                  ┌───────────────────────────────┐   │
-                 │       Constituent model       │   │ (m, jet pT, η, ϕ)
+                 │       Constituent model       │   │ (m, encoded jet)
                  └───────────────┬───────────────┘   │
                                  │ (rel. pT, Δη, Δϕ) │
                                  ▼                   │
@@ -62,6 +62,14 @@ class Generator:
             raise ValueError("The jet and constituent models were trained on "
                              "different datasets.")
 
+                                        # Jet channel statistics (and hence
+                                        # encoded space) should be the same 
+                                        # between jet and constituent model
+        if vars(jet_model.codec) != vars(constituent_model.codec.jet_codec):
+            raise ValueError("The jet and constituent models store different "
+                             "channel statistics. Train both with the same "
+                             "`n_events` and `s1phi`.")
+
         self.jet_model = jet_model
         self.constituent_model = constituent_model
         self.multiplicity_prior = jet_model.codec.multiplicity_prior
@@ -73,18 +81,15 @@ class Generator:
     ) -> dict[str, NDArray]:
         """Generate `n_samples` jets with absolute constituents."""
         rng = rng or np.random.default_rng()
-        _, jet_codec, jet_flowbdt = self.jet_model
+        _, _, jet_flowbdt = self.jet_model
         _, constituent_codec, constituent_flowbdt = self.constituent_model
 
         prior = self.multiplicity_prior
         multiplicities = rng.choice(len(prior), (n_samples, 1), p = prior)
 
-        jets = jet_codec.decode(
-            jet_flowbdt.sample(n_samples, rng = rng, conditions = multiplicities),
-            conditions = multiplicities
-        )
-
-        conditions = constituent_codec.conditions(jets)
+        jets = jet_flowbdt.sample(n_samples, rng = rng, conditions = multiplicities)
+                                        # As `ConstituentCodec.conditions`
+        conditions = np.column_stack([ multiplicities, jets ]).astype(np.float32)
         return constituent_codec.decode(
             constituent_flowbdt.sample(n_samples, rng = rng, conditions = conditions),
             conditions = conditions

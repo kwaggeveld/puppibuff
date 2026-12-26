@@ -93,9 +93,14 @@ def import_class(path: str) -> type:
 
 
 def _plain(value: object) -> object:
-    """`json.dumps` fallback, converting numpy objects to lists and numbers."""
+    """`json.dumps` fallback, converting numpy objects to lists and numbers,
+    and other objects to their `to_state`.
+    """
     if isinstance(value, np.ndarray | np.generic):
         return value.tolist()
+
+    if getattr(value, "__dict__", None):# For nested Codecs
+        return to_state(value)
 
     raise TypeError(f"{ type(value).__name__ } is not JSON serialisable")
 
@@ -117,7 +122,10 @@ def from_state(state: dict) -> object:
     """Rebuild the object from the dict constructed by `to_state`."""
     state = dict(state)
     obj: object = object.__new__(import_class(state.pop("cls")))
-    obj.__dict__.update(state)
+
+    for name, value in state.items():
+        nested_object = isinstance(value, dict) and "cls" in value
+        setattr(obj, name, from_state(value) if nested_object else value)
 
     return obj
 

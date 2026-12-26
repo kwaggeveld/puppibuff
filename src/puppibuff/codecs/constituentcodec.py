@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .jetcodec import UnconditionalJetCodec
+from .jetcodec import JetCodec, UnconditionalJetCodec
 from .. import utils
 from ..datasets import Dataset
 
@@ -12,8 +12,8 @@ from numpy.typing import NDArray
 
 class ConstituentCodec(UnconditionalJetCodec):
     """UnconditionalJetCodec's per-channel normalisation for padded (N, M)
-    constituents relative to their jet, conditioned on the jet-level
-    kinematics. Decodes back to absolute kinematics.
+    constituents relative to their jet, conditioned on the multiplicity and
+    the encoded jet. Decodes back to absolute kinematics.
     """
     s_KINEMATICS = [ "pt", "eta", "phi" ]
                                         # Multiplicity first: it masks the slots
@@ -23,6 +23,7 @@ class ConstituentCodec(UnconditionalJetCodec):
     s_DECODED  = s_KINEMATICS + [ "real" ] + s_CONDITIONS
 
     max_multiplicity: int               # Slots per jet, M
+    jet_codec: JetCodec                 # Encodes the jet conditioned on
 
     def fit(self, data: Dataset) -> None:
         self._check_channels(data)
@@ -38,6 +39,17 @@ class ConstituentCodec(UnconditionalJetCodec):
         self.n_features       = len(self.s_KINEMATICS) + self.s1phi
         self.max_multiplicity = data["real"].shape[1]
 
+        self.jet_codec = JetCodec(self.s1phi)
+        self.jet_codec.fit(data)
+
+
+    def conditions(self, data: Dataset) -> NDArray:
+        """Return the multiplicity and the encoded jet as one array."""
+        return np.column_stack([ 
+            self.jet_codec.conditions(data),
+            self.jet_codec.encode(data) 
+        ])
+
 
     def encode(self, data: Dataset) -> NDArray:
         relative = utils.relative(data)
@@ -50,9 +62,15 @@ class ConstituentCodec(UnconditionalJetCodec):
 
 
     def decode(self, out: NDArray, conditions: NDArray | None = None) -> dict[str, NDArray]:
+        if conditions is None:          # To go to the jet's frame 
+            raise ValueError(f"{ type(self).__name__ } needs conditions to decode.")
+
+                                        # (N, 1) and (N, 3) (or (N, 4) if s1phi)
+        multiplicity, encoded_jet = conditions[:, :1], conditions[:, 1:]
+        jet = self.jet_codec.decode(encoded_jet, multiplicity)
+
                                         # (N, n_features * M) -> (N, n_features, M)
         encoded = out.reshape(len(out), self.n_features, self.max_multiplicity)
-        jet     = self._named_conditions(conditions, len(out))
         real    = utils.real_slots(jet["multiplicity"], self.max_multiplicity)
 
         rel_pt, rel_eta, rel_phi = self._decode_channels(*np.moveaxis(encoded, 1, 0))

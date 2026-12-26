@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from ..datasets import Dataset
-from ..utils import Source, from_state, no_conditions, to_state
+from ..utils import from_state, no_conditions, to_state
 
 from abc import ABC, abstractmethod
 import json
@@ -19,7 +19,7 @@ class Codec(ABC):
 
     s_KINEMATICS: list[str]             # The channels generated
     s_DECODED: list[str]                # The channels `decode` returns
-    s_CONDITIONS: list[str] = []        # The channels conditioned on, not encoded
+    s_CONDITIONS: list[str] = []        # The channels conditioned on
 
     s_DECODE_TOP = "decode"             # `decode_cpp`'s HLS top function
                                         
@@ -45,7 +45,7 @@ class Codec(ABC):
         """
         ...
 
-    def conditions(self, data: Source) -> NDArray:
+    def conditions(self, data: Dataset) -> NDArray:
         """Return `data`'s `s_CONDITIONS` as one `(n_events, n_conditions)` array."""
         if not self.s_CONDITIONS:
             return no_conditions(len(data))
